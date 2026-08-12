@@ -1,0 +1,20 @@
+.App {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.App h1 {
+  color: #646cff;
+  margin-bottom: 1rem;
+}
+
+.App p {
+  font-size: 1.1rem;
+  margin: 0.5rem 0;
+}
+
+.App strong {
+  color: #4ade80;
+}
