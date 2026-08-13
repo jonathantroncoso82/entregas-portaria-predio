@@ -1,15 +1,17 @@
+'use strict';
+
 const { Pool } = require('pg');
 
 const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '5432', 10),
-  database: process.env.DB_NAME || 'deliveries_db',
-  user: process.env.DB_USER || 'delivery_user',
-  password: process.env.DB_PASSWORD || 'delivery_pass',
+  connectionString: process.env.DATABASE_URL,
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle PostgreSQL client', err);
+  console.error('Unexpected error on idle client', err);
+  process.exit(-1);
 });
 
-module.exports = pool;
+module.exports = {
+  query: (text, params) => pool.query(text, params),
+  pool,
+};

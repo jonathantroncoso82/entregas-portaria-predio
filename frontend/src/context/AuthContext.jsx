@@ -13,8 +13,8 @@ export function AuthProvider({ children }) {
     }
   });
 
-  const login = useCallback(async (username, password) => {
-    const { data } = await client.post('/auth/login', { username, password });
+  const login = useCallback(async (email, password) => {
+    const { data } = await client.post('/auth/login', { email, password });
     localStorage.setItem('token', data.token);
     localStorage.setItem('user', JSON.stringify(data.user));
     setUser(data.user);

@@ -4,10 +4,10 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install --omit=dev
+RUN npm install
 
-COPY src ./src
+COPY . .
 
-EXPOSE 3001
+EXPOSE 3000
 
-CMD ["node", "src/index.js"]
+CMD ["npm", "start"]

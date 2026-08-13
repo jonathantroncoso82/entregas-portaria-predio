@@ -4,7 +4,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 const styles = {
   nav: {
-    background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
+    background: '#1a1a2e',
+    color: '#fff',
     padding: '0 24px',
     display: 'flex',
     alignItems: 'center',
@@ -13,10 +14,9 @@ const styles = {
     boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
   },
   brand: {
-    color: '#e94560',
     fontWeight: 700,
-    fontSize: '1.1rem',
-    textDecoration: 'none',
+    fontSize: '1.2rem',
+    color: '#e94560',
     letterSpacing: '0.5px',
   },
   links: {
@@ -25,30 +25,24 @@ const styles = {
     alignItems: 'center',
   },
   link: (active) => ({
-    color: active ? '#e94560' : '#a8b2d8',
-    textDecoration: 'none',
     padding: '6px 14px',
     borderRadius: '6px',
-    fontSize: '0.9rem',
+    color: active ? '#e94560' : '#ccc',
     fontWeight: active ? 600 : 400,
+    fontSize: '0.9rem',
     background: active ? 'rgba(233,69,96,0.12)' : 'transparent',
     transition: 'all 0.2s',
   }),
   logoutBtn: {
+    marginLeft: '16px',
+    padding: '6px 14px',
+    borderRadius: '6px',
     background: '#e94560',
     color: '#fff',
     border: 'none',
-    padding: '6px 14px',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '0.9rem',
     fontWeight: 600,
-    marginLeft: '8px',
-  },
-  userInfo: {
-    color: '#a8b2d8',
-    fontSize: '0.85rem',
-    marginRight: '8px',
+    fontSize: '0.9rem',
+    cursor: 'pointer',
   },
 };
 
@@ -66,15 +60,17 @@ export default function Navbar() {
 
   return (
     <nav style={styles.nav}>
-      <Link to="/dashboard" style={styles.brand}>📦 Recepção</Link>
-      <div style={styles.links}>
-        <Link to="/dashboard" style={styles.link(isActive('/dashboard'))}>Dashboard</Link>
-        <Link to="/deliveries" style={styles.link(isActive('/deliveries'))}>Entregas</Link>
-        <Link to="/residents" style={styles.link(isActive('/residents'))}>Moradores</Link>
-        <Link to="/carriers" style={styles.link(isActive('/carriers'))}>Transportadoras</Link>
-        <span style={styles.userInfo}>| {user?.name || user?.username}</span>
-        <button style={styles.logoutBtn} onClick={handleLogout}>Sair</button>
-      </div>
+      <span style={styles.brand}>📦 Recepção</span>
+      {user && (
+        <div style={styles.links}>
+          <Link to="/dashboard" style={styles.link(isActive('/dashboard'))}>Dashboard</Link>
+          <Link to="/deliveries" style={styles.link(isActive('/deliveries'))}>Entregas</Link>
+          <Link to="/residents" style={styles.link(isActive('/residents'))}>Moradores</Link>
+          <Link to="/carriers" style={styles.link(isActive('/carriers'))}>Transportadoras</Link>
+          <Link to="/buildings" style={styles.link(isActive('/buildings'))}>Prédios</Link>
+          <button style={styles.logoutBtn} onClick={handleLogout}>Sair</button>
+        </div>
+      )}
     </nav>
   );
 }

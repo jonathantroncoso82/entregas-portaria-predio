@@ -2,23 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const styles = {
-  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)' },
-  card: { background: '#fff', borderRadius: '16px', padding: '48px 40px', width: '100%', maxWidth: '400px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' },
-  logo: { textAlign: 'center', marginBottom: '32px' },
-  logoIcon: { fontSize: '3rem', marginBottom: '8px' },
-  logoTitle: { fontSize: '1.5rem', fontWeight: 700, color: '#1a1a2e' },
-  logoSub: { fontSize: '0.85rem', color: '#7f8c8d', marginTop: '4px' },
-  label: { display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#34495e', marginBottom: '6px' },
-  input: { width: '100%', padding: '10px 14px', border: '1.5px solid #dce1e7', borderRadius: '8px', fontSize: '0.95rem', outline: 'none', transition: 'border-color 0.2s', marginBottom: '16px' },
-  btn: { width: '100%', padding: '12px', background: '#0f3460', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', marginTop: '8px' },
-  error: { background: '#fdecea', color: '#c0392b', padding: '10px 14px', borderRadius: '8px', fontSize: '0.85rem', marginBottom: '16px' },
-};
-
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,48 +15,62 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      await login(username, password);
+      await login(email, password);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.error || 'Erro ao fazer login. Verifique suas credenciais.');
+      setError(err.response?.data?.error || 'Credenciais inválidas');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <div style={styles.logo}>
-          <div style={styles.logoIcon}>📦</div>
-          <div style={styles.logoTitle}>Registro de Entregas</div>
-          <div style={styles.logoSub}>Recepção do Edifício</div>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5' }}>
+      <div style={{ background: '#fff', borderRadius: 12, padding: '2.5rem 2rem', boxShadow: '0 4px 24px rgba(0,0,0,0.10)', width: '100%', maxWidth: 380 }}>
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: 8 }}>📦</div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1a1a2e' }}>Recepção</h1>
+          <p style={{ color: '#6b7280', fontSize: '0.9rem', marginTop: 4 }}>Controle de Entregas</p>
         </div>
-        {error && <div style={styles.error}>{error}</div>}
+        {error && (
+          <div style={{ background: '#fee2e2', color: '#dc2626', borderRadius: 8, padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.9rem' }}>
+            {error}
+          </div>
+        )}
         <form onSubmit={handleSubmit}>
-          <label style={styles.label}>Usuário</label>
-          <input
-            style={styles.input}
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Digite seu usuário"
-            required
-            autoFocus
-          />
-          <label style={styles.label}>Senha</label>
-          <input
-            style={styles.input}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Digite sua senha"
-            required
-          />
-          <button style={styles.btn} type="submit" disabled={loading}>
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.9rem' }}>E-mail</label>
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required
+              placeholder="seu@email.com"
+              style={{ width: '100%', padding: '0.6rem 0.9rem', borderRadius: 8, border: '1.5px solid #d1d5db', fontSize: '1rem', outline: 'none' }}
+            />
+          </div>
+          <div style={{ marginBottom: '1.5rem' }}>
+            <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, fontSize: '0.9rem' }}>Senha</label>
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              placeholder="••••••••"
+              style={{ width: '100%', padding: '0.6rem 0.9rem', borderRadius: 8, border: '1.5px solid #d1d5db', fontSize: '1rem', outline: 'none' }}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            style={{ width: '100%', padding: '0.75rem', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: '1rem', opacity: loading ? 0.7 : 1 }}
+          >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
+        <p style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem', color: '#6b7280' }}>
+          Usuário padrão: <strong>admin@recepcao.com</strong> / <strong>admin123</strong>
+        </p>
       </div>
     </div>
   );

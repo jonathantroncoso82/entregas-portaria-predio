@@ -1,21 +1,22 @@
+version: '3.8'
+
 services:
-  db:
+  postgres:
     image: postgres:15-alpine
-    container_name: recepcao_db
-    restart: unless-stopped
+    container_name: nava-flow-db
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-recepcao}
-      POSTGRES_USER: ${POSTGRES_USER:-recepcao_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-recepcao_pass}
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      POSTGRES_USER: ${DB_USER:-navaflow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-navaflow123}
+      POSTGRES_DB: ${DB_NAME:-navaflow}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
-      - app_net
+      - nava-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-recepcao_user} -d ${POSTGRES_DB:-recepcao}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-navaflow}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -24,46 +25,46 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: recepcao_backend
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
+    container_name: nava-flow-backend
     environment:
-      NODE_ENV: production
-      PORT: 3001
-      DATABASE_URL: postgres://${POSTGRES_USER:-recepcao_user}:${POSTGRES_PASSWORD:-recepcao_pass}@db:5432/${POSTGRES_DB:-recepcao}
-      JWT_SECRET: ${JWT_SECRET:-change_me_in_production_secret_key}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: ${PORT:-3000}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-navaflow}
+      DB_PASSWORD: ${DB_PASSWORD:-navaflow123}
+      DB_NAME: ${DB_NAME:-navaflow}
+      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
     ports:
-      - "3001:3001"
+      - "${PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
-      - app_net
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://127.0.0.1:3001/api/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
+      - nava-network
+    volumes:
+      - ./backend/src:/app/src
+    command: npm run dev
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: /api
-    container_name: recepcao_frontend
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
+    container_name: nava-flow-frontend
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
     ports:
-      - "80:80"
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      - backend
     networks:
-      - app_net
+      - nava-network
+    volumes:
+      - ./frontend/src:/app/src
 
 volumes:
-  pg_data:
+  postgres_data:
 
 networks:
-  app_net:
+  nava-network:
     driver: bridge
