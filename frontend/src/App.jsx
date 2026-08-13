@@ -1,25 +1,19 @@
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import PrivateRoute from './components/PrivateRoute';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import ReceivingPage from './pages/ReceivingPage';
-import NewReceivingPage from './pages/NewReceivingPage';
-import ReceivingDetailsPage from './pages/ReceivingDetailsPage';
+import Navigation from './components/Navigation';
+import HomePage from './pages/HomePage';
+import QueriesPage from './pages/QueriesPage';
+import ReportsPage from './pages/ReportsPage';
 
 function App() {
   return (
     <Router>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
-          <Route path="/receiving" element={<PrivateRoute><ReceivingPage /></PrivateRoute>} />
-          <Route path="/receiving/new" element={<PrivateRoute><NewReceivingPage /></PrivateRoute>} />
-          <Route path="/receiving/:id" element={<PrivateRoute><ReceivingDetailsPage /></PrivateRoute>} />
-          <Route path="/receiving/:id/edit" element={<PrivateRoute><ReceivingDetailsPage /></PrivateRoute>} />
-        </Routes>
-      </AuthProvider>
+      <Navigation />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/queries" element={<QueriesPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+      </Routes>
     </Router>
   );
 }

@@ -1,13 +1,14 @@
 FROM node:18-alpine
 
-WORKDIR /app
+WORKDIR /app/backend
 
-COPY package*.json ./
+COPY backend/package*.json ./
 
-RUN npm install
+RUN npm install --production
 
-COPY . .
+COPY backend/src ./src
+COPY backend/.env* ./
 
-EXPOSE 3000
+EXPOSE 3001
 
 CMD ["npm", "start"]

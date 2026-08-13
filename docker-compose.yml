@@ -1,66 +1,70 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
     container_name: nava-flow-db
     environment:
-      POSTGRES_USER: ${DB_USER:-navaflow}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-navaflow123}
-      POSTGRES_DB: ${DB_NAME:-navaflow}
+      POSTGRES_USER: navaflow
+      POSTGRES_PASSWORD: navaflow123
+      POSTGRES_DB: navaflow_db
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
     networks:
       - nava-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-navaflow}"]
+      test: ["CMD-SHELL", "pg_isready -U navaflow"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: nava-flow-backend
     environment:
-      NODE_ENV: ${NODE_ENV:-development}
-      PORT: ${PORT:-3000}
+      NODE_ENV: development
+      PORT: 3001
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_USER: ${DB_USER:-navaflow}
-      DB_PASSWORD: ${DB_PASSWORD:-navaflow123}
-      DB_NAME: ${DB_NAME:-navaflow}
-      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+      DB_USER: navaflow
+      DB_PASSWORD: navaflow123
+      DB_NAME: navaflow_db
     ports:
-      - "${PORT:-3000}:3000"
+      - "3001:3001"
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - nava-network
     volumes:
-      - ./backend/src:/app/src
-    command: npm run dev
+      - ./backend:/app/backend
+      - /app/backend/node_modules
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   frontend:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
     container_name: nava-flow-frontend
     environment:
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
+      REACT_APP_API_URL: http://localhost:3001
     ports:
-      - "${FRONTEND_PORT:-5173}:80"
+      - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - nava-network
     volumes:
-      - ./frontend/src:/app/src
+      - ./frontend:/app/frontend
+      - /app/frontend/node_modules
 
 volumes:
   postgres_data:

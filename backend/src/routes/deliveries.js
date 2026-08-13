@@ -1,150 +1,135 @@
-'use strict';
-
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const auth = require('../middleware/auth');
+const { auditLogger } = require('../middleware/auditMiddleware');
 
-// GET /api/deliveries
-router.get('/', auth, async (req, res, next) => {
+// GET /api/deliveries - List all deliveries
+router.get('/', auditLogger('READ', 'deliveries'), async (req, res) => {
   try {
-    const { status, resident_id, page = 1, limit = 20 } = req.query;
-    const offset = (parseInt(page) - 1) * parseInt(limit);
-    const conditions = [];
+    const { status, limit = 50, offset = 0 } = req.query;
+    let query = 'SELECT * FROM deliveries WHERE 1=1';
     const params = [];
 
     if (status) {
+      query += ' AND status = $' + (params.length + 1);
       params.push(status);
-      conditions.push(`d.status = $${params.length}`);
-    }
-    if (resident_id) {
-      params.push(resident_id);
-      conditions.push(`d.resident_id = $${params.length}`);
     }
 
-    const where = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
-    params.push(parseInt(limit));
-    params.push(offset);
+    query += ' ORDER BY delivery_date DESC LIMIT $' + (params.length + 1) + ' OFFSET $' + (params.length + 2);
+    params.push(limit, offset);
 
-    const sql = `
-      SELECT
-        d.id, d.tracking_code, d.status, d.notes,
-        d.received_at, d.collected_at, d.created_at,
-        r.name AS resident_name, r.unit AS resident_unit,
-        b.name AS building_name,
-        c.name AS carrier_name
-      FROM deliveries d
-      LEFT JOIN residents r ON r.id = d.resident_id
-      LEFT JOIN buildings b ON b.id = r.building_id
-      LEFT JOIN carriers c ON c.id = d.carrier_id
-      ${where}
-      ORDER BY d.created_at DESC
-      LIMIT $${params.length - 1} OFFSET $${params.length}
-    `;
-
-    const result = await db.query(sql, params);
-    res.json(result.rows);
-  } catch (err) {
-    next(err);
+    const result = await db.query(query, params);
+    res.json({
+      success: true,
+      data: result.rows,
+      total: result.rows.length
+    });
+  } catch (error) {
+    console.error('Error fetching deliveries:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// GET /api/deliveries/:id
-router.get('/:id', auth, async (req, res, next) => {
+// GET /api/deliveries/:id - Get delivery by ID
+router.get('/:id', auditLogger('READ', 'deliveries'), async (req, res) => {
   try {
     const { id } = req.params;
-    const result = await db.query(
-      `SELECT
-        d.id, d.tracking_code, d.status, d.notes,
-        d.received_at, d.collected_at, d.created_at,
-        d.resident_id, d.carrier_id,
-        r.name AS resident_name, r.unit AS resident_unit,
-        b.name AS building_name, b.id AS building_id,
-        c.name AS carrier_name
-      FROM deliveries d
-      LEFT JOIN residents r ON r.id = d.resident_id
-      LEFT JOIN buildings b ON b.id = r.building_id
-      LEFT JOIN carriers c ON c.id = d.carrier_id
-      WHERE d.id = $1`,
-      [id]
-    );
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Entrega não encontrada' });
+    const deliveryQuery = 'SELECT * FROM deliveries WHERE id = $1';
+    const deliveryResult = await db.query(deliveryQuery, [id]);
+
+    if (deliveryResult.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Delivery not found' });
     }
 
-    const itemsResult = await db.query(
-      `SELECT id, description, quantity FROM delivery_items WHERE delivery_id = $1`,
-      [id]
-    );
+    const itemsQuery = 'SELECT di.*, p.name, p.sku FROM delivery_items di JOIN products p ON di.product_id = p.id WHERE di.delivery_id = $1';
+    const itemsResult = await db.query(itemsQuery, [id]);
 
-    const delivery = result.rows[0];
-    delivery.items = itemsResult.rows;
-    res.json(delivery);
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/deliveries
-router.post('/', auth, async (req, res, next) => {
-  try {
-    const { resident_id, carrier_id, tracking_code, notes, items } = req.body;
-
-    if (!resident_id) {
-      return res.status(400).json({ error: 'resident_id é obrigatório' });
-    }
-
-    const result = await db.query(
-      `INSERT INTO deliveries (resident_id, carrier_id, tracking_code, notes, status, received_at)
-       VALUES ($1, $2, $3, $4, 'pending', NOW())
-       RETURNING *`,
-      [resident_id, carrier_id || null, tracking_code || null, notes || null]
-    );
-
-    const delivery = result.rows[0];
-
-    if (Array.isArray(items) && items.length > 0) {
-      for (const item of items) {
-        await db.query(
-          `INSERT INTO delivery_items (delivery_id, description, quantity) VALUES ($1, $2, $3)`,
-          [delivery.id, item.description, item.quantity || 1]
-        );
+    res.json({
+      success: true,
+      data: {
+        ...deliveryResult.rows[0],
+        items: itemsResult.rows
       }
-    }
-
-    res.status(201).json(delivery);
-  } catch (err) {
-    next(err);
+    });
+  } catch (error) {
+    console.error('Error fetching delivery:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
-// PATCH /api/deliveries/:id/status
-router.patch('/:id/status', auth, async (req, res, next) => {
+// POST /api/deliveries - Create new delivery
+router.post('/', auditLogger('CREATE', 'deliveries'), async (req, res) => {
   try {
-    const { id } = req.params;
-    const { status } = req.body;
+    const { delivery_number, customer_id, delivery_date, expected_date, status = 'pending', total_amount, notes } = req.body;
 
-    const validStatuses = ['pending', 'notified', 'collected'];
-    if (!status || !validStatuses.includes(status)) {
-      return res.status(400).json({ error: `Status inválido. Use: ${validStatuses.join(', ')}` });
+    if (!delivery_number || !delivery_date) {
+      return res.status(400).json({ success: false, error: 'Missing required fields' });
     }
 
-    const collected_at = status === 'collected' ? 'NOW()' : 'collected_at';
     const result = await db.query(
-      `UPDATE deliveries
-       SET status = $1, collected_at = ${status === 'collected' ? 'NOW()' : 'collected_at'}, updated_at = NOW()
-       WHERE id = $2
-       RETURNING *`,
-      [status, id]
+      'INSERT INTO deliveries (delivery_number, customer_id, delivery_date, expected_date, status, total_amount, notes) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      [delivery_number, customer_id, delivery_date, expected_date, status, total_amount, notes]
+    );
+
+    res.status(201).json({
+      success: true,
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Error creating delivery:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// POST /api/deliveries/:id/items - Add item to delivery
+router.post('/:id/items', auditLogger('CREATE', 'delivery_items'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { product_id, quantity_ordered, unit_price } = req.body;
+
+    if (!product_id || !quantity_ordered || !unit_price) {
+      return res.status(400).json({ success: false, error: 'Missing required fields' });
+    }
+
+    const line_total = quantity_ordered * unit_price;
+
+    const result = await db.query(
+      'INSERT INTO delivery_items (delivery_id, product_id, quantity_ordered, unit_price, line_total) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [id, product_id, quantity_ordered, unit_price, line_total]
+    );
+
+    res.status(201).json({
+      success: true,
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Error adding delivery item:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// PUT /api/deliveries/:id - Update delivery
+router.put('/:id', auditLogger('UPDATE', 'deliveries'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, total_amount, notes } = req.body;
+
+    const result = await db.query(
+      'UPDATE deliveries SET status = COALESCE($1, status), total_amount = COALESCE($2, total_amount), notes = COALESCE($3, notes), updated_at = CURRENT_TIMESTAMP WHERE id = $4 RETURNING *',
+      [status, total_amount, notes, id]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Entrega não encontrada' });
+      return res.status(404).json({ success: false, error: 'Delivery not found' });
     }
 
-    res.json(result.rows[0]);
-  } catch (err) {
-    next(err);
+    res.json({
+      success: true,
+      data: result.rows[0]
+    });
+  } catch (error) {
+    console.error('Error updating delivery:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

@@ -1,12 +1,13 @@
-CREATE TABLE IF NOT EXISTS recebimentos (
+-- Nava Flow Database Initialization
+-- PostgreSQL 15
+
+CREATE SCHEMA IF NOT EXISTS public;
+
+-- Initial schema placeholder
+CREATE TABLE IF NOT EXISTS public.schema_version (
   id SERIAL PRIMARY KEY,
-  numero_recebimento VARCHAR(255) NOT NULL UNIQUE,
-  data_recebimento TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  status VARCHAR(50) NOT NULL DEFAULT 'pendente',
-  observacoes TEXT,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  version VARCHAR(50) NOT NULL,
+  applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_recebimentos_status ON recebimentos(status);
-CREATE INDEX idx_recebimentos_data ON recebimentos(data_recebimento);
+INSERT INTO public.schema_version (version) VALUES ('1.0.0');
